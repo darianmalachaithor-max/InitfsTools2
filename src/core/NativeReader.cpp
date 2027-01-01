@@ -118,28 +118,36 @@ Sha1 NativeReader::readSha1()
 
 int32_t NativeReader::read7BitEncodedInt()
 {
-    int32_t result = 0;
-    int shift = 0;
-    while (true)
+    uint32_t result = 0;
+    for (int i = 0; i < 5; ++i)
     {
         uint8_t b = readByte();
-        result |= int32_t(b & 0x7F) << shift;
-        if ((b & 0x80) == 0) return result;
-        shift += 7;
+        if (i == 4 && (b & 0xF0) != 0)
+            throw std::runtime_error("Invalid 7-bit encoded 32-bit integer");
+
+        result |= uint32_t(b & 0x7F) << (i * 7);
+        if ((b & 0x80) == 0)
+            return std::bit_cast<int32_t>(result);
     }
+
+    throw std::runtime_error("Invalid 7-bit encoded 32-bit integer");
 }
 
 int64_t NativeReader::read7BitEncodedLong()
 {
-    int64_t result = 0;
-    int shift = 0;
-    while (true)
+    uint64_t result = 0;
+    for (int i = 0; i < 10; ++i)
     {
         uint8_t b = readByte();
-        result |= int64_t(b & 0x7F) << shift;
-        if ((b & 0x80) == 0) return result;
-        shift += 7;
+        if (i == 9 && (b & 0xFE) != 0)
+            throw std::runtime_error("Invalid 7-bit encoded 64-bit integer");
+
+        result |= uint64_t(b & 0x7F) << (i * 7);
+        if ((b & 0x80) == 0)
+            return std::bit_cast<int64_t>(result);
     }
+
+    throw std::runtime_error("Invalid 7-bit encoded 64-bit integer");
 }
 
 std::string NativeReader::readNullTerminatedString()
@@ -202,6 +210,9 @@ int NativeReader::read(uint8_t* outBuffer, int offset, int numBytes)
 void NativeReader::fillBuffer(int numBytes)
 {
     m_stream.read(reinterpret_cast<char*>(m_buffer), numBytes);
+    if (m_stream.gcount() != numBytes)
+        throw std::runtime_error("Unexpected end of input while reading InitFs data");
+
     if (m_deobfuscator)
         m_deobfuscator->deobfuscate(m_buffer, position(), 0, numBytes);
 }

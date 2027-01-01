@@ -21,7 +21,11 @@ endif()
 
 if(NOT DEFINED OPENSSL_PATH OR OPENSSL_PATH STREQUAL "")
     if(WIN32)
-        set(OPENSSL_PATH "C:/Program Files/OpenSSL-Win64" CACHE PATH "Path to OpenSSL for Windows" FORCE)
+        if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+            set(OPENSSL_PATH "C:/Program Files (x86)/OpenSSL-Win32" CACHE PATH "Path to OpenSSL for Windows" FORCE)
+        else()
+            set(OPENSSL_PATH "C:/Program Files/OpenSSL-Win64" CACHE PATH "Path to OpenSSL for Windows" FORCE)
+        endif()
     else()
         set(OPENSSL_PATH "" CACHE PATH "Path to OpenSSL" FORCE)
     endif()
@@ -35,6 +39,17 @@ option(QT_STATIC "Build against a statically-built Qt/QScintilla" OFF)
 message(STATUS "QT_PATH = ${QT_PATH}")
 message(STATUS "OPENSSL_PATH = ${OPENSSL_PATH}")
 message(STATUS "QT_STATIC = ${QT_STATIC}")
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    set(_OPENSSL_VC_ARCH x86)
+    if(WIN32)
+        message(STATUS "Target architecture: x86")
+    endif()
+else()
+    set(_OPENSSL_VC_ARCH x64)
+    if(WIN32)
+        message(STATUS "Target architecture: x64")
+    endif()
+endif()
 
 set(CMAKE_PREFIX_PATH "${QT_PATH}")
 
@@ -154,8 +169,8 @@ foreach(candidate
     "${QT_PATH}/lib/libcrypto.lib"
     "${OPENSSL_PATH}/lib/libcrypto_static.lib"
     "${OPENSSL_PATH}/lib/libcrypto.lib"
-    "C:/Program Files/OpenSSL-Win64/lib/VC/x64/MT/libcrypto_static.lib"
-    "C:/Program Files/OpenSSL-Win64/lib/VC/x64/MT/libcrypto.lib"
+    "${OPENSSL_PATH}/lib/VC/${_OPENSSL_VC_ARCH}/MT/libcrypto_static.lib"
+    "${OPENSSL_PATH}/lib/VC/${_OPENSSL_VC_ARCH}/MT/libcrypto.lib"
 )
     if(EXISTS "${candidate}" AND OPENSSL_CRYPTO_LIB STREQUAL "")
         set(OPENSSL_CRYPTO_LIB "${candidate}")
@@ -167,8 +182,8 @@ foreach(candidate
     "${QT_PATH}/lib/libssl.lib"
     "${OPENSSL_PATH}/lib/libssl_static.lib"
     "${OPENSSL_PATH}/lib/libssl.lib"
-    "C:/Program Files/OpenSSL-Win64/lib/VC/x64/MT/libssl_static.lib"
-    "C:/Program Files/OpenSSL-Win64/lib/VC/x64/MT/libssl.lib"
+    "${OPENSSL_PATH}/lib/VC/${_OPENSSL_VC_ARCH}/MT/libssl_static.lib"
+    "${OPENSSL_PATH}/lib/VC/${_OPENSSL_VC_ARCH}/MT/libssl.lib"
 )
     if(EXISTS "${candidate}" AND OPENSSL_SSL_LIB STREQUAL "")
         set(OPENSSL_SSL_LIB "${candidate}")
@@ -177,6 +192,21 @@ endforeach()
 
 message(STATUS "OpenSSL crypto: ${OPENSSL_CRYPTO_LIB}")
 message(STATUS "OpenSSL ssl:    ${OPENSSL_SSL_LIB}")
+
+file(GLOB _OPENSSL_CRYPTO_DLL_CANDIDATES
+    "${QT_PATH}/bin/libcrypto-3*.dll"
+    "${OPENSSL_PATH}/bin/libcrypto-3*.dll")
+file(GLOB _OPENSSL_SSL_DLL_CANDIDATES
+    "${QT_PATH}/bin/libssl-3*.dll"
+    "${OPENSSL_PATH}/bin/libssl-3*.dll")
+if(_OPENSSL_CRYPTO_DLL_CANDIDATES)
+    list(GET _OPENSSL_CRYPTO_DLL_CANDIDATES 0 OPENSSL_CRYPTO_DLL)
+    get_filename_component(OPENSSL_CRYPTO_DLL_NAME "${OPENSSL_CRYPTO_DLL}" NAME)
+endif()
+if(_OPENSSL_SSL_DLL_CANDIDATES)
+    list(GET _OPENSSL_SSL_DLL_CANDIDATES 0 OPENSSL_SSL_DLL)
+    get_filename_component(OPENSSL_SSL_DLL_NAME "${OPENSSL_SSL_DLL}" NAME)
+endif()
 
 # dinput8 DLL
 add_library(initfs_dinput8 SHARED
@@ -386,18 +416,18 @@ if(WIN32)
 
     # Only copy OpenSSL shared DLLs if this Qt/OpenSSL setup actually has
     # them — if OpenSSL was linked statically (as here), they won't exist
-    if(EXISTS "${QT_PATH}/bin/libcrypto-3-x64.dll")
+    if(OPENSSL_CRYPTO_DLL)
         add_custom_command(TARGET InitfsTools POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${QT_PATH}/bin/libcrypto-3-x64.dll" "$<TARGET_FILE_DIR:InitfsTools>/libcrypto-3-x64.dll"
-            COMMENT "Copying libcrypto-3-x64.dll..."
+                    "${OPENSSL_CRYPTO_DLL}" "$<TARGET_FILE_DIR:InitfsTools>/${OPENSSL_CRYPTO_DLL_NAME}"
+            COMMENT "Copying ${OPENSSL_CRYPTO_DLL_NAME}..."
         )
     endif()
-    if(EXISTS "${QT_PATH}/bin/libssl-3-x64.dll")
+    if(OPENSSL_SSL_DLL)
         add_custom_command(TARGET InitfsTools POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${QT_PATH}/bin/libssl-3-x64.dll" "$<TARGET_FILE_DIR:InitfsTools>/libssl-3-x64.dll"
-            COMMENT "Copying libssl-3-x64.dll..."
+                    "${OPENSSL_SSL_DLL}" "$<TARGET_FILE_DIR:InitfsTools>/${OPENSSL_SSL_DLL_NAME}"
+            COMMENT "Copying ${OPENSSL_SSL_DLL_NAME}..."
         )
     endif()
 
@@ -487,18 +517,18 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" OR NOT DEFINED CMAKE_BUILD_TYPE)
             COMMENT "Copying Qt runtime DLLs to dist/..."
         )
 
-        if(EXISTS "${QT_PATH}/bin/libcrypto-3-x64.dll")
+        if(OPENSSL_CRYPTO_DLL)
             add_custom_command(TARGET InitfsTools POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${QT_PATH}/bin/libcrypto-3-x64.dll" "$<TARGET_FILE_DIR:InitfsTools>/dist/libcrypto-3-x64.dll"
-                COMMENT "Copying libcrypto-3-x64.dll to dist/..."
+                    "${OPENSSL_CRYPTO_DLL}" "$<TARGET_FILE_DIR:InitfsTools>/dist/${OPENSSL_CRYPTO_DLL_NAME}"
+                COMMENT "Copying ${OPENSSL_CRYPTO_DLL_NAME} to dist/..."
             )
         endif()
-        if(EXISTS "${QT_PATH}/bin/libssl-3-x64.dll")
+        if(OPENSSL_SSL_DLL)
             add_custom_command(TARGET InitfsTools POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${QT_PATH}/bin/libssl-3-x64.dll" "$<TARGET_FILE_DIR:InitfsTools>/dist/libssl-3-x64.dll"
-                COMMENT "Copying libssl-3-x64.dll to dist/..."
+                    "${OPENSSL_SSL_DLL}" "$<TARGET_FILE_DIR:InitfsTools>/dist/${OPENSSL_SSL_DLL_NAME}"
+                COMMENT "Copying ${OPENSSL_SSL_DLL_NAME} to dist/..."
             )
         endif()
 
