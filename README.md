@@ -3,7 +3,7 @@
 # Frostbite InitFs Tools
 The ultimate InitFs Editor for working with InitFs files such as initfs_win32 across the Frostbite Engine - featuring multi-format decryption, a searchable command dictionary, type extraction, diff checking, console injection, full CLI support, and more...
 
-Confirmed working on all device platforms including consoles and all Frostbite Engine games that use an InitFs file!
+Works with supported Frostbite InitFs formats across multiple device platforms. Game revisions may differ in file format, encryption, or runtime behavior.
 
 **Download Now: >> https://github.com/pookatv/InitfsTools/releases/tag/v2.15 <<**
 
@@ -18,12 +18,17 @@ Note: If an InitFs file asks you for an AES key, I will not provide it. A quick 
 - **Preset Manager** - Browse and insert user-saved presets containing sets of useful commands
 - **Console Injector** - Hooks into a game's console, unlocks all commands, and executes them remotely/in-game
 
+## Need for Speed compatibility
+This is not a universal NFS modding tool: it applies to Frostbite titles that contain an InitFs file in a supported format. InitFs editing depends on the specific game's container format and, for encrypted files, a valid key supplied by the user. NFS titles and releases do not all share one format or key, so support for one game does not guarantee support for every NFS title.
+
+The Console Injector is experimental and build-dependent. NFS Unbound's command registry uses a red-black tree, unlike the fixed-vector layout used by many other Frostbite games, and its registry discovery relies on executable-pattern scans that may break after game updates. EA AntiCheat can also prevent runtime injection. This project does not attempt to bypass anti-cheat; use the file editor for offline InitFs work and do not assume injector compatibility with online play.
+
 <img width="2100" height="1240" src="./docs/assets/showcase.webp" />
 
 ## TODO (strikethrough lines have been fixed and included in the next update):
 - Revert the InitFs file automatically after reverting the AC patcher
 - ~~Fix console overlay not properly appearing in newer 2022+ games (Console Injector)~~
-- Fix unlock all commands logic for newer 2022+ games such as NFS Unbound and DAV (Console Injector)
+- Investigate command registry discovery in newer 2022+ games such as NFS Unbound and DAV (Console Injector; experimental and may be blocked by anti-cheat)
 - ~~Fix command output handling for some games (Console Injector)~~
 - Fix compatibility with ReShade when using proxy mode (Console Injector)
 - Fix an issue where the same commands may appear twice on the console overlay (Console Injector)

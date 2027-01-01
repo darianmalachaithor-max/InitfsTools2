@@ -12,6 +12,48 @@
           "checksum": "wVa86FgEkvdCTVp1/nxvrkaemJc="
         }
       }
+    },
+    {
+      "hidden": true,
+      "name": "VS2026-x86",
+      "generator": "Visual Studio 18 2026",
+      "architecture": {
+        "strategy": "set",
+        "value": "Win32"
+      },
+      "cacheVariables": {
+        "QT_PATH": "$env{QTDIR}",
+        "CMAKE_PREFIX_PATH": "$env{QTDIR}",
+        "OPENSSL_PATH": "$env{OPENSSL_PATH}"
+      }
+    },
+    {
+      "name": "VS2026-x86-Debug",
+      "inherits": "VS2026-x86",
+      "binaryDir": "${sourceDir}/out/build/vs2026-x86-debug",
+      "cacheVariables": {
+        "QT_STATIC": "OFF"
+      }
+    },
+    {
+      "name": "VS2026-x86-Release",
+      "inherits": "VS2026-x86",
+      "binaryDir": "${sourceDir}/out/build/vs2026-x86-release",
+      "cacheVariables": {
+        "QT_STATIC": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "VS2026-x86-Debug",
+      "configurePreset": "VS2026-x86-Debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "VS2026-x86-Release",
+      "configurePreset": "VS2026-x86-Release",
+      "configuration": "Release"
     }
   ],
   "vendor": {
